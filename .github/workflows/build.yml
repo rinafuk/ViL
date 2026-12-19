@@ -1,1 +1,59 @@
-npm install --ignore-scripts three@0.160.1
+name: Build Klever Launcher
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Install .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Create Klever project
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          New-Item -ItemType Directory -Path Klever -Force
+          Set-Location Klever
+
+          npm install --ignore-scripts three@0.159.0
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Three.js installation failed"
+          }
+
+          Copy-Item node_modules/three/build/three.min.js three.min.js
+
+          @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>WinExe</OutputType>
+              <TargetFramework>net8.0-windows</TargetFramework>
+              <UseWindowsForms>true</UseWindowsForms>
+              <ImplicitUsings>enable</ImplicitUsings>
+              <Nullable>enable</Nullable>
+              <AssemblyName>Klever</AssemblyName>
+              <RootNamespace>Klever</RootNamespace>
+              <Version>1.0.0</Version>
+              <Company>Klever</Company>
+              <Product>Klever Launcher</Product>
+              <PublishSingleFile>true</PublishSingleFile>
+              <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+              <SelfContained>true</SelfContained>
